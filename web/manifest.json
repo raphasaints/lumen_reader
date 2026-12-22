@@ -1,0 +1,9 @@
+{
+  "name": "Lumen Reader",
+  "short_name": "Lumen Reader",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#101016",
+  "theme_color": "#101016",
+  "description": "Leitor universal de livros, HQs e mangás."
+}
