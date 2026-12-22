@@ -1,0 +1,8 @@
+{
+  "name": "lumen-reader",
+  "private": true,
+  "version": "0.3.0",
+  "scripts": {
+    "build": "flutter build web --release"
+  }
+}
