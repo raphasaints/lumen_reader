@@ -18,6 +18,7 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+      - run: flutter create --platforms=web .
       - run: flutter pub get
       - run: flutter build web --release --base-href /
       - uses: actions/upload-artifact@v4
@@ -33,6 +34,7 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+      - run: flutter create --platforms=android .
       - run: flutter pub get
       - run: flutter build apk --release
       - uses: actions/upload-artifact@v4
@@ -48,6 +50,7 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+      - run: flutter create --platforms=windows .
       - run: flutter pub get
       - run: flutter build windows --release
       - name: Package Windows app
@@ -72,7 +75,8 @@ jobs:
           path: dist
           pattern: lumen-reader-*
           merge-multiple: false
-      - uses: softprops/action-gh-release@v2
+      - name: Create release with installers/packages
+        uses: softprops/action-gh-release@v2
         with:
           generate_release_notes: true
           files: |
