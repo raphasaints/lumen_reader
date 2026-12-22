@@ -18,25 +18,12 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
-      - run: flutter create . --platforms=web
       - run: flutter pub get
       - run: flutter build web --release --base-href /
       - uses: actions/upload-artifact@v4
         with:
           name: lumen-reader-web
           path: build/web
-      - name: Deploy to Netlify
-        if: ${{ secrets.NETLIFY_AUTH_TOKEN != '' && secrets.NETLIFY_SITE_ID != '' }}
-        uses: nwtgck/actions-netlify@v3
-        with:
-          publish-dir: './build/web'
-          production-deploy: true
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          deploy-message: 'Lumen Reader ${{ github.ref_name }}'
-          enable-pull-request-comment: false
-        env:
-          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
-          NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
 
   android:
     name: Build Android APK
@@ -46,7 +33,6 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
-      - run: flutter create . --platforms=android
       - run: flutter pub get
       - run: flutter build apk --release
       - uses: actions/upload-artifact@v4
@@ -55,22 +41,21 @@ jobs:
           path: build/app/outputs/flutter-apk/app-release.apk
 
   windows:
-    name: Build Windows EXE
+    name: Build Windows
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
-      - run: flutter create . --platforms=windows
       - run: flutter pub get
       - run: flutter build windows --release
-      - name: Package Windows build
+      - name: Package Windows app
         shell: pwsh
         run: |
-          $source = "build\windows\x64\runner\Release"
-          if (!(Test-Path $source)) { $source = "build\windows\runner\Release" }
-          Compress-Archive -Path "$source\*" -DestinationPath "lumen-reader-windows-x64.zip" -Force
+          $folder = "build\windows\x64\runner\Release"
+          if (!(Test-Path $folder)) { $folder = "build\windows\runner\Release" }
+          Compress-Archive -Path "$folder\*" -DestinationPath "lumen-reader-windows-x64.zip" -Force
       - uses: actions/upload-artifact@v4
         with:
           name: lumen-reader-windows-x64
@@ -87,8 +72,7 @@ jobs:
           path: dist
           pattern: lumen-reader-*
           merge-multiple: false
-      - name: Create release
-        uses: softprops/action-gh-release@v2
+      - uses: softprops/action-gh-release@v2
         with:
           generate_release_notes: true
           files: |
