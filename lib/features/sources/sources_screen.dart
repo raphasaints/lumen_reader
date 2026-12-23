@@ -1,5 +1,6 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import 'library_source.dart';
 
@@ -26,18 +27,24 @@ class _SourcesScreenState extends State<SourcesScreen> {
     )));
   }
 
-  Future<void> _addCatalog() async {
+  Future<void> _addUrlSource({
+    required String title,
+    required String label,
+    required String hint,
+    required SourceKind kind,
+  }) async {
     final controller = TextEditingController();
     final uri = await showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Adicionar catálogo OPDS'),
+        title: Text(title),
         content: TextField(
           controller: controller,
+          autofocus: true,
           keyboardType: TextInputType.url,
-          decoration: const InputDecoration(
-            labelText: 'URL do catálogo',
-            hintText: 'https://exemplo.org/opds',
+          decoration: InputDecoration(
+            labelText: label,
+            hintText: hint,
           ),
         ),
         actions: [
@@ -47,7 +54,7 @@ class _SourcesScreenState extends State<SourcesScreen> {
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, controller.text.trim()),
-            child: const Text('Adicionar'),
+            child: const Text('Adicionar link'),
           ),
         ],
       ),
@@ -61,16 +68,85 @@ class _SourcesScreenState extends State<SourcesScreen> {
         !['http', 'https'].contains(parsed.scheme) ||
         parsed.host.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Informe uma URL HTTP ou HTTPS válida.')),
+        const SnackBar(content: Text('Informe um endereço HTTP ou HTTPS válido.')),
       );
       return;
     }
 
+    final name = kind == SourceKind.directFileLink
+        ? parsed.pathSegments.isNotEmpty
+            ? parsed.pathSegments.last
+            : parsed.host
+        : parsed.host;
+
     setState(() => _sources.add(LibrarySource(
-      name: parsed.host,
+      name: name,
       uri: uri,
-      kind: SourceKind.opdsCatalog,
+      kind: kind,
     )));
+  }
+
+  Future<void> _addCatalog() => _addUrlSource(
+        title: 'Adicionar catálogo OPDS',
+        label: 'URL do catálogo',
+        hint: 'https://servidor.exemplo/opds/v1.2/catalog',
+        kind: SourceKind.opdsCatalog,
+      );
+
+  Future<void> _addWebsite() => _addUrlSource(
+        title: 'Adicionar site ou repositório',
+        label: 'Endereço do site',
+        hint: 'https://exemplo.org/quadrinhos',
+        kind: SourceKind.websiteLink,
+      );
+
+  Future<void> _addDirectFile() => _addUrlSource(
+        title: 'Adicionar link direto de arquivo',
+        label: 'URL do arquivo',
+        hint: 'https://servidor.exemplo/obra.cbz',
+        kind: SourceKind.directFileLink,
+      );
+
+  Future<void> _openSource(LibrarySource source) async {
+    final uri = Uri.tryParse(source.uri);
+    if (uri == null) return;
+    final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    if (!mounted) return;
+    if (!opened) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Não foi possível abrir este endereço.')),
+      );
+    }
+  }
+
+  IconData _iconFor(SourceKind kind) {
+    switch (kind) {
+      case SourceKind.localFolder:
+        return Icons.folder;
+      case SourceKind.opdsCatalog:
+        return Icons.rss_feed;
+      case SourceKind.websiteLink:
+        return Icons.public;
+      case SourceKind.directFileLink:
+        return Icons.insert_drive_file_outlined;
+      case SourceKind.remoteWebDav:
+        return Icons.cloud_outlined;
+    }
+  }
+
+  String _labelFor(SourceKind kind) {
+    switch (kind) {
+      case SourceKind.localFolder:
+        return 'Pasta local';
+      case SourceKind.opdsCatalog:
+        return 'Catálogo OPDS';
+      case SourceKind.websiteLink:
+        return 'Site / repositório';
+      case SourceKind.directFileLink:
+        return 'Link direto de arquivo';
+      case SourceKind.remoteWebDav:
+        return 'WebDAV';
+    }
   }
 
   @override
@@ -81,20 +157,49 @@ class _SourcesScreenState extends State<SourcesScreen> {
         tooltip: 'Adicionar fonte',
         icon: const Icon(Icons.add),
         onSelected: (value) {
-          if (value == 'folder') {
-            _addFolder();
-          } else if (value == 'opds') {
-            _addCatalog();
+          switch (value) {
+            case 'folder':
+              _addFolder();
+            case 'opds':
+              _addCatalog();
+            case 'website':
+              _addWebsite();
+            case 'file':
+              _addDirectFile();
           }
         },
         itemBuilder: (context) => const [
-          PopupMenuItem(value: 'folder', child: Text('Pasta local')),
-          PopupMenuItem(value: 'opds', child: Text('Catálogo OPDS')),
+          PopupMenuItem(value: 'folder', child: ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: Icon(Icons.folder_outlined),
+            title: Text('Pasta local'),
+          )),
+          PopupMenuItem(value: 'opds', child: ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: Icon(Icons.rss_feed),
+            title: Text('Catálogo OPDS'),
+          )),
+          PopupMenuItem(value: 'website', child: ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: Icon(Icons.public),
+            title: Text('Site ou repositório por link'),
+          )),
+          PopupMenuItem(value: 'file', child: ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: Icon(Icons.insert_drive_file_outlined),
+            title: Text('Link direto CBZ / CBR / EPUB / PDF'),
+          )),
         ],
       ),
       body: _sources.isEmpty
           ? const Center(
-              child: Text('Nenhuma fonte adicionada. Use + para começar.'),
+              child: Padding(
+                padding: EdgeInsets.all(24),
+                child: Text(
+                  'Nenhuma fonte adicionada. Use + para conectar pastas, catálogos OPDS, sites e links diretos de arquivos.',
+                  textAlign: TextAlign.center,
+                ),
+              ),
             )
           : ListView.separated(
               itemCount: _sources.length,
@@ -102,21 +207,31 @@ class _SourcesScreenState extends State<SourcesScreen> {
               itemBuilder: (context, index) {
                 final source = _sources[index];
                 return ListTile(
-                  leading: Icon(
-                    source.kind == SourceKind.localFolder
-                        ? Icons.folder
-                        : Icons.rss_feed,
-                  ),
+                  leading: Icon(_iconFor(source.kind)),
                   title: Text(source.name),
                   subtitle: Text(
-                    source.uri,
-                    maxLines: 1,
+                    '${_labelFor(source.kind)} • ${source.uri}',
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                   ),
-                  trailing: IconButton(
-                    tooltip: 'Remover fonte',
-                    icon: const Icon(Icons.delete_outline),
-                    onPressed: () => setState(() => _sources.removeAt(index)),
+                  onTap: source.kind == SourceKind.localFolder
+                      ? null
+                      : () => _openSource(source),
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (source.kind != SourceKind.localFolder)
+                        IconButton(
+                          tooltip: 'Abrir link',
+                          icon: const Icon(Icons.open_in_new),
+                          onPressed: () => _openSource(source),
+                        ),
+                      IconButton(
+                        tooltip: 'Remover fonte',
+                        icon: const Icon(Icons.delete_outline),
+                        onPressed: () => setState(() => _sources.removeAt(index)),
+                      ),
+                    ],
                   ),
                 );
               },
