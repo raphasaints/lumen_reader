@@ -30,7 +30,7 @@ void main() {
       }
     });
 
-    test('accepts the user's shared manga folder link', () {
+    test("accepts the user's shared manga folder link", () {
       final parsed = GoogleDriveLink.parse(
         'https://drive.google.com/drive/folders/1wE5ePfzZkIHa-RADBEpkB_FWAJowI2K6',
       );
