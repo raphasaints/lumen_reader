@@ -74,7 +74,7 @@ class GoogleDriveService {
     final response = await _requireApi().files.list(
       q: "'$folderId' in parents and trashed = false",
       pageSize: 100, orderBy: 'folder,name',
-      fields: 'nextPageToken,files(id,name,mimeType,size,webViewLink)',
+      $fields: 'nextPageToken,files(id,name,mimeType,size,webViewLink)',
       spaces: 'drive',
       includeItemsFromAllDrives: true,
       supportsAllDrives: true,
