@@ -16,20 +16,109 @@ class _GoogleDriveBrowserScreenState extends State<GoogleDriveBrowserScreen> {
   String? folderId;
   String? error;
   String folderName = 'Google Drive';
+  String? pendingUrl;
 
   @override
   void initState() {
     super.initState();
+    pendingUrl = widget.sharedUrl;
     folderId = service.extractId(widget.sharedUrl ?? '');
   }
+
+  bool _isFolderUrl(String url) =>
+      Uri.tryParse(url)?.pathSegments.contains('folders') ?? false;
 
   Future<void> connect() async {
     setState(() { busy = true; error = null; });
     try {
       final connected = await service.signIn();
-      if (connected) await loadFolder(folderId ?? 'root');
+      if (!connected) return;
+      final url = pendingUrl ?? '';
+      final id = service.extractId(url);
+      if (id == null) {
+        await loadFolder('root');
+      } else if (_isFolderUrl(url)) {
+        await loadFolder(id);
+      } else {
+        final entry = await service.getEntry(id);
+        if (entry.isFolder) {
+          await loadFolder(id);
+        } else if (mounted) {
+          setState(() {
+            folderId = id;
+            folderName = entry.name;
+            entries..clear()..add(entry);
+          });
+        }
+      }
     } catch (e) {
-      if (mounted) setState(() => error = e.toString());
+      if (mounted) setState(() => error = 'Não foi possível abrir o link do Drive. Confirme o compartilhamento e as permissões.\n$e');
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  Future<void> openLinkDialog() async {
+    final controller = TextEditingController(text: pendingUrl ?? '');
+    final url = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Importar por link do Google Drive'),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          keyboardType: TextInputType.url,
+          decoration: const InputDecoration(
+            labelText: 'Link compartilhado',
+            hintText: 'https://drive.google.com/file/d/... ou /drive/folders/...',
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancelar')),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext, controller.text.trim()), child: const Text('Abrir link')),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (!mounted || url == null || url.isEmpty) return;
+    final uri = Uri.tryParse(url);
+    if (uri == null || uri.scheme != 'https' ||
+        !['drive.google.com', 'docs.google.com'].contains(uri.host) ||
+        service.extractId(url) == null) {
+      setState(() => error = 'Cole um link válido de arquivo ou pasta do Google Drive.');
+      return;
+    }
+    setState(() {
+      pendingUrl = url;
+      folderId = service.extractId(url);
+      entries.clear();
+      error = null;
+    });
+    if (service.isSignedIn) await connectToPendingLink();
+  }
+
+  Future<void> connectToPendingLink() async {
+    final url = pendingUrl ?? '';
+    final id = service.extractId(url);
+    if (id == null) return;
+    setState(() { busy = true; error = null; });
+    try {
+      if (_isFolderUrl(url)) {
+        await loadFolder(id);
+      } else {
+        final entry = await service.getEntry(id);
+        if (entry.isFolder) {
+          await loadFolder(id);
+        } else if (mounted) {
+          setState(() {
+            folderId = id;
+            folderName = entry.name;
+            entries..clear()..add(entry);
+          });
+        }
+      }
+    } catch (e) {
+      if (mounted) setState(() => error = 'Não foi possível abrir esse link: $e');
     } finally {
       if (mounted) setState(() => busy = false);
     }
@@ -46,7 +135,7 @@ class _GoogleDriveBrowserScreenState extends State<GoogleDriveBrowserScreen> {
         entries..clear()..addAll(result);
       });
     } catch (e) {
-      if (mounted) setState(() => error = 'Não foi possível listar esta pasta. Verifique a permissão da conta e se o link é válido.\n$e');
+      if (mounted) setState(() => error = 'Não foi possível listar esta pasta. Verifique o compartilhamento e as permissões.\n$e');
     } finally {
       if (mounted) setState(() => busy = false);
     }
@@ -63,7 +152,7 @@ class _GoogleDriveBrowserScreenState extends State<GoogleDriveBrowserScreen> {
       );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(saved == null ? 'Salvamento cancelado.' : 'Arquivo salvo: $saved')),
+        SnackBar(content: Text(saved == null ? 'Salvamento cancelado.' : 'Arquivo exportado para: $saved')),
       );
     } catch (e) {
       if (mounted) setState(() => error = 'Falha ao baixar ${entry.name}: $e');
@@ -80,7 +169,14 @@ class _GoogleDriveBrowserScreenState extends State<GoogleDriveBrowserScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(folderName)),
+    appBar: AppBar(
+      title: Text(folderName),
+      actions: [
+        IconButton(tooltip: 'Importar outro link do Google Drive', onPressed: openLinkDialog, icon: const Icon(Icons.link)),
+        if (service.isSignedIn)
+          IconButton(tooltip: 'Atualizar', onPressed: busy ? null : () => pendingUrl == null ? loadFolder(folderId ?? 'root') : connectToPendingLink(), icon: const Icon(Icons.refresh)),
+      ],
+    ),
     body: !service.isSignedIn
       ? Center(child: Padding(
           padding: const EdgeInsets.all(24),
@@ -89,14 +185,16 @@ class _GoogleDriveBrowserScreenState extends State<GoogleDriveBrowserScreen> {
             const SizedBox(height: 16),
             Text('Conecte sua conta Google', style: Theme.of(context).textTheme.titleLarge),
             const SizedBox(height: 8),
-            const Text('Acesse pastas públicas compartilhadas e arquivos privados aos quais sua conta tem permissão.', textAlign: TextAlign.center),
-            const SizedBox(height: 20),
-            FilledButton.icon(onPressed: busy ? null : connect, icon: const Icon(Icons.login), label: const Text('Conectar Google Drive')),
+            const Text('Importe por link uma pasta ou arquivo individual do Google Drive. Também é possível acessar conteúdo privado autorizado pela sua conta.', textAlign: TextAlign.center),
+            const SizedBox(height: 16),
+            OutlinedButton.icon(onPressed: openLinkDialog, icon: const Icon(Icons.link), label: const Text('Colar link do Drive')),
+            const SizedBox(height: 8),
+            FilledButton.icon(onPressed: busy ? null : connect, icon: const Icon(Icons.login), label: const Text('Conectar conta Google')),
           ]),
         ))
       : busy ? const Center(child: CircularProgressIndicator())
       : error != null ? Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(error!, textAlign: TextAlign.center)))
-      : entries.isEmpty ? const Center(child: Text('Nenhum arquivo encontrado nesta pasta.'))
+      : entries.isEmpty ? const Center(child: Text('Nenhum arquivo encontrado. Use o botão de link para adicionar uma pasta ou arquivo.'))
       : ListView.separated(
           itemCount: entries.length,
           separatorBuilder: (_, __) => const Divider(height: 1),
@@ -105,12 +203,12 @@ class _GoogleDriveBrowserScreenState extends State<GoogleDriveBrowserScreen> {
             return ListTile(
               leading: Icon(entry.isFolder ? Icons.folder : entry.isSupportedBook ? Icons.menu_book : Icons.insert_drive_file_outlined),
               title: Text(entry.name),
-              subtitle: Text(entry.isFolder ? 'Pasta' : entry.isSupportedBook ? 'Arquivo compatível • ${entry.size ?? 'tamanho desconhecido'} bytes' : entry.mimeType),
+              subtitle: Text(entry.isFolder ? 'Pasta' : entry.isSupportedBook ? 'Pronto para importar • ${entry.size ?? 'tamanho desconhecido'} bytes' : entry.mimeType),
               trailing: entry.isFolder ? const Icon(Icons.chevron_right) : entry.isSupportedBook ? IconButton(tooltip: 'Baixar', icon: const Icon(Icons.download), onPressed: busy ? null : () => download(entry)) : null,
               onTap: entry.isFolder ? () => loadFolder(entry.id) : entry.isSupportedBook ? () => download(entry) : null,
             );
           },
         ),
-    floatingActionButton: service.isSignedIn ? FloatingActionButton(onPressed: busy ? null : () => loadFolder(folderId ?? 'root'), child: const Icon(Icons.refresh)) : null,
+    floatingActionButton: service.isSignedIn ? FloatingActionButton.extended(onPressed: openLinkDialog, icon: const Icon(Icons.add_link), label: const Text('Importar link')) : null,
   );
 }
