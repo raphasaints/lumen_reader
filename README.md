@@ -85,3 +85,7 @@ Consulte:
 - [Entrega 0.2](docs/DELIVERY_0.2.md)
 
 Contribuições são bem-vindas. Não envie obras protegidas por direitos autorais ao repositório. A licença do software será definida antes da primeira versão pública estável; ela não altera os direitos sobre os livros, HQs ou mangás catalogados.
+
+
+## Google Drive
+O conector Google Drive oferece autenticação OAuth, navegação de pastas compartilhadas e download de arquivos compatíveis. Consulte [configuração OAuth e permissões](docs/GOOGLE_DRIVE_OAUTH.md) e [arquitetura de conectores](docs/CONNECTORS.md). O leitor remoto por streaming e a integração automática à biblioteca continuam em implementação.
