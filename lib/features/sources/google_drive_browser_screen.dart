@@ -32,7 +32,13 @@ class _GoogleDriveBrowserScreenState extends State<GoogleDriveBrowserScreen> {
     setState(() { busy = true; error = null; });
     try {
       final connected = await service.signIn();
-      if (!connected) return;
+      if (!connected) {
+        if (mounted) {
+          setState(() => error =
+              'O Google não concluiu a autorização. Verifique se você clicou em “Continuar”, se esta conta está cadastrada como testadora e tente novamente.');
+        }
+        return;
+      }
       final url = pendingUrl ?? '';
       final id = service.extractId(url);
       if (id == null) {
@@ -177,7 +183,23 @@ class _GoogleDriveBrowserScreenState extends State<GoogleDriveBrowserScreen> {
           IconButton(tooltip: 'Atualizar', onPressed: busy ? null : () => pendingUrl == null ? loadFolder(folderId ?? 'root') : connectToPendingLink(), icon: const Icon(Icons.refresh)),
       ],
     ),
-    body: !service.isSignedIn
+    body: busy
+      ? const Center(child: CircularProgressIndicator())
+      : error != null ? Center(child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            const Icon(Icons.error_outline, color: Colors.orange, size: 44),
+            const SizedBox(height: 12),
+            Text(error!, textAlign: TextAlign.center),
+            const SizedBox(height: 16),
+            if (!service.isSignedIn)
+              FilledButton.icon(onPressed: connect, icon: const Icon(Icons.login), label: const Text('Tentar conectar novamente'))
+            else
+              OutlinedButton.icon(onPressed: connectToPendingLink, icon: const Icon(Icons.refresh), label: const Text('Tentar novamente')),
+            TextButton.icon(onPressed: openLinkDialog, icon: const Icon(Icons.link), label: const Text('Alterar link do Drive')),
+          ]),
+        ))
+      : !service.isSignedIn
       ? Center(child: Padding(
           padding: const EdgeInsets.all(24),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -189,11 +211,9 @@ class _GoogleDriveBrowserScreenState extends State<GoogleDriveBrowserScreen> {
             const SizedBox(height: 16),
             OutlinedButton.icon(onPressed: openLinkDialog, icon: const Icon(Icons.link), label: const Text('Colar link do Drive')),
             const SizedBox(height: 8),
-            FilledButton.icon(onPressed: busy ? null : connect, icon: const Icon(Icons.login), label: const Text('Conectar conta Google')),
+            FilledButton.icon(onPressed: connect, icon: const Icon(Icons.login), label: const Text('Conectar conta Google')),
           ]),
         ))
-      : busy ? const Center(child: CircularProgressIndicator())
-      : error != null ? Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(error!, textAlign: TextAlign.center)))
       : entries.isEmpty ? const Center(child: Text('Nenhum arquivo encontrado. Use o botão de link para adicionar uma pasta ou arquivo.'))
       : ListView.separated(
           itemCount: entries.length,
