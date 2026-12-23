@@ -47,11 +47,11 @@ class _GoogleDriveBrowserScreenState extends State<GoogleDriveBrowserScreen> {
       if (id == null) {
         await loadFolder('root');
       } else if (_isFolderUrl(url)) {
-        await loadFolder(id);
+        await loadFolder(id, resourceKey: parsedLink?.resourceKey);
       } else {
         final entry = await service.getEntry(id, resourceKey: parsedLink?.resourceKey);
         if (entry.isFolder) {
-          await loadFolder(id);
+          await loadFolder(id, resourceKey: entry.resourceKey);
         } else if (mounted) {
           setState(() {
             folderId = id;
@@ -119,7 +119,7 @@ class _GoogleDriveBrowserScreenState extends State<GoogleDriveBrowserScreen> {
       } else {
         final entry = await service.getEntry(id, resourceKey: parsedLink?.resourceKey);
         if (entry.isFolder) {
-          await loadFolder(id);
+          await loadFolder(id, resourceKey: entry.resourceKey);
         } else if (mounted) {
           setState(() {
             folderId = id;
