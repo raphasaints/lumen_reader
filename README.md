@@ -14,7 +14,7 @@ O Lumen Reader reúne arquivos pessoais e catálogos remotos autorizados em uma 
 - Leitura de ebooks com ajustes de fonte, tamanho, margens, tema e espaçamento.
 - Leitura de PDFs e imagens, com zoom, ajuste à página e navegação.
 - Marcadores, anotações, favoritos e progresso de leitura.
-- Catálogos OPDS e fontes remotas configuradas pelo usuário.
+- Fontes configuradas pelo usuário: pastas locais, catálogos OPDS, links de sites/repositórios e links diretos de arquivos. Consulte [Importar links](docs/IMPORT_LINKS.md).
 - Tradução assistida para o idioma escolhido, com extração de texto, OCR de páginas escaneadas e provedores intercambiáveis.
 - Sincronização entre dispositivos como recurso opcional, sem enviar arquivos pessoais à nuvem por padrão.
 
@@ -75,7 +75,7 @@ Consulte **[docs/CATALOGS.md](docs/CATALOGS.md)**. A lista separa livros, quadri
 
 ## Estado atual e próximos marcos
 
-A branch `main` contém o scaffold Flutter, biblioteca inicial, importação de arquivos, cadastro temporário de fontes e documentação. A tela do leitor ainda é um placeholder. Próximos marcos: persistência SQLite, hosts nativos do Flutter, indexador local, leitores CBZ/EPUB/PDF, tradução por seleção, OCR e pipeline de CI/CD validado.
+A branch `main` contém o scaffold Flutter, biblioteca inicial, importação de arquivos e cadastro local persistente de fontes (pastas, OPDS, sites e links diretos), além da documentação. A tela do leitor ainda é um placeholder. Próximos marcos: persistência SQLite, hosts nativos do Flutter, indexador local, leitores CBZ/EPUB/PDF, tradução por seleção, OCR e pipeline de CI/CD validado.
 
 Consulte:
 - [Arquitetura](docs/ARCHITECTURE.md)
