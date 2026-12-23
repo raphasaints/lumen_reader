@@ -10,4 +10,7 @@ flutter --version
 flutter config --enable-web
 flutter create --platforms=web .
 flutter pub get
-flutter build web --release --base-href /
+if [ -n "${GOOGLE_OAUTH_CLIENT_ID:-}" ]; then
+  sed -i "s#</head>#<meta name=\"google-signin-client_id\" content=\"${GOOGLE_OAUTH_CLIENT_ID}\"></head>#" web/index.html
+fi
+flutter build web --release --base-href / --dart-define=GOOGLE_OAUTH_CLIENT_ID="${GOOGLE_OAUTH_CLIENT_ID:-}"
