@@ -131,6 +131,28 @@ class _SourcesScreenState extends State<SourcesScreen> {
     await _persistSources();
   }
 
+  Future<void> _showLinkOptions() async {
+    final choice = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => SimpleDialog(
+        title: const Text('Adicionar conteúdo por link'),
+        children: [
+          SimpleDialogOption(onPressed: () => Navigator.pop(dialogContext, 'drive'), child: const ListTile(leading: Icon(Icons.cloud_queue), title: Text('Google Drive'), subtitle: Text('Arquivo ou pasta compartilhada'))),
+          SimpleDialogOption(onPressed: () => Navigator.pop(dialogContext, 'file'), child: const ListTile(leading: Icon(Icons.insert_drive_file_outlined), title: Text('Link direto de arquivo'), subtitle: Text('CBZ, CBR, EPUB, PDF e outros'))),
+          SimpleDialogOption(onPressed: () => Navigator.pop(dialogContext, 'website'), child: const ListTile(leading: Icon(Icons.public), title: Text('Site ou repositório'), subtitle: Text('Diretório ou catálogo online'))),
+          SimpleDialogOption(onPressed: () => Navigator.pop(dialogContext, 'opds'), child: const ListTile(leading: Icon(Icons.rss_feed), title: Text('Catálogo OPDS'))),
+        ],
+      ),
+    );
+    if (!mounted || choice == null) return;
+    switch (choice) {
+      case 'drive': await _addGoogleDrive(); break;
+      case 'file': await _addDirectFile(); break;
+      case 'website': await _addWebsite(); break;
+      case 'opds': await _addCatalog(); break;
+    }
+  }
+
   Future<void> _addCatalog() => _addUrlSource(
         title: 'Adicionar catálogo OPDS',
         label: 'URL do catálogo',
@@ -214,7 +236,10 @@ class _SourcesScreenState extends State<SourcesScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Fontes e diretórios')),
+      appBar: AppBar(
+        title: const Text('Fontes e diretórios'),
+        actions: [IconButton(tooltip: 'Importar por link', onPressed: _showLinkOptions, icon: const Icon(Icons.link))],
+      ),
       floatingActionButton: PopupMenuButton<String>(
         tooltip: 'Adicionar fonte',
         icon: const Icon(Icons.add),
