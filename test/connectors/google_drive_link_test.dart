@@ -30,6 +30,14 @@ void main() {
       }
     });
 
+    test('accepts the user's shared manga folder link', () {
+      final parsed = GoogleDriveLink.parse(
+        'https://drive.google.com/drive/folders/1wE5ePfzZkIHa-RADBEpkB_FWAJowI2K6',
+      );
+      expect(parsed?.id, '1wE5ePfzZkIHa-RADBEpkB_FWAJowI2K6');
+      expect(parsed?.isFolder, isTrue);
+    });
+
     test('preserves resource keys for link-shared items', () {
       final parsed = GoogleDriveLink.parse(
         'https://drive.google.com/file/d/FILE123/view?resourcekey=KEY123',
