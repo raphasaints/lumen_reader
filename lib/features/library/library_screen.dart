@@ -43,6 +43,11 @@ class _LibraryScreenState extends State<LibraryScreen> {
         title: const Text('Lumen Reader'),
         actions: [
           IconButton(
+            tooltip: 'Importar por link',
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SourcesScreen())),
+            icon: const Icon(Icons.link),
+          ),
+          IconButton(
             tooltip: 'Fontes e diretórios',
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute(builder: (_) => const SourcesScreen()),
@@ -77,6 +82,12 @@ class _LibraryScreenState extends State<LibraryScreen> {
                       onPressed: _importFiles,
                       icon: const Icon(Icons.folder_open),
                       label: const Text('Importar arquivos'),
+                    ),
+                    const SizedBox(height: 10),
+                    OutlinedButton.icon(
+                      onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SourcesScreen())),
+                      icon: const Icon(Icons.link),
+                      label: const Text('Importar por link / Google Drive'),
                     ),
                   ],
                 ),
