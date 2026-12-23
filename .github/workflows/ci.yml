@@ -73,13 +73,15 @@ jobs:
         run: |
           python3 - <<'PY'
           from pathlib import Path
-          candidates = [Path("android/app/build.gradle"), Path("android/app/build.gradle.kts")]
-          for path in candidates:
-              if path.exists():
-                  content = path.read_text()
-                  content = content.replace("compileSdk = flutter.compileSdkVersion", "compileSdk = 36")
-                  content = content.replace("compileSdkVersion flutter.compileSdkVersion", "compileSdkVersion 36")
-                  path.write_text(content)
+          import re
+          for path in Path("android").rglob("*.gradle*"):
+              content = path.read_text()
+              content = re.sub(r"(?m)^(\\s*compileSdk\\s*=\\s*).*$", r"\\g<1>36", content)
+              content = re.sub(r"(?m)^(\\s*compileSdkVersion\\s+).*$", r"\\g<1>36", content)
+              path.write_text(content)
+          app_files = list(Path("android/app").glob("build.gradle*"))
+          if not app_files or not any(re.search(r"(?m)^\\s*compileSdk(?:Version)?", p.read_text()) for p in app_files):
+              raise SystemExit("Could not find Android app compileSdk setting")
           PY
       - name: Build APK
         run: flutter build apk --release
