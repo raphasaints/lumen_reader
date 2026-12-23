@@ -41,13 +41,14 @@ class _GoogleDriveBrowserScreenState extends State<GoogleDriveBrowserScreen> {
         return;
       }
       final url = pendingUrl ?? '';
-      final id = service.extractId(url);
+      final parsedLink = GoogleDriveLink.parse(url);
+      final id = parsedLink?.id;
       if (id == null) {
         await loadFolder('root');
       } else if (_isFolderUrl(url)) {
         await loadFolder(id);
       } else {
-        final entry = await service.getEntry(id);
+        final entry = await service.getEntry(id, resourceKey: parsedLink?.resourceKey);
         if (entry.isFolder) {
           await loadFolder(id);
         } else if (mounted) {
@@ -106,14 +107,15 @@ class _GoogleDriveBrowserScreenState extends State<GoogleDriveBrowserScreen> {
 
   Future<void> connectToPendingLink() async {
     final url = pendingUrl ?? '';
-    final id = service.extractId(url);
+    final parsedLink = GoogleDriveLink.parse(url);
+    final id = parsedLink?.id;
     if (id == null) return;
     setState(() { busy = true; error = null; });
     try {
       if (_isFolderUrl(url)) {
-        await loadFolder(id);
+        await loadFolder(id, resourceKey: parsedLink?.resourceKey);
       } else {
-        final entry = await service.getEntry(id);
+        final entry = await service.getEntry(id, resourceKey: parsedLink?.resourceKey);
         if (entry.isFolder) {
           await loadFolder(id);
         } else if (mounted) {
@@ -131,10 +133,10 @@ class _GoogleDriveBrowserScreenState extends State<GoogleDriveBrowserScreen> {
     }
   }
 
-  Future<void> loadFolder(String id) async {
+  Future<void> loadFolder(String id, {String? resourceKey}) async {
     setState(() { busy = true; error = null; });
     try {
-      final result = await service.listFolder(id);
+      final result = await service.listFolder(id, resourceKey: resourceKey);
       if (!mounted) return;
       setState(() {
         folderId = id;
@@ -151,7 +153,7 @@ class _GoogleDriveBrowserScreenState extends State<GoogleDriveBrowserScreen> {
   Future<void> download(GoogleDriveEntry entry) async {
     setState(() { busy = true; error = null; });
     try {
-      final bytes = await service.downloadFile(entry.id);
+      final bytes = await service.downloadFile(entry.id, resourceKey: entry.resourceKey);
       final saved = await FilePicker.platform.saveFile(
         dialogTitle: 'Salvar ${entry.name}',
         fileName: entry.name,
