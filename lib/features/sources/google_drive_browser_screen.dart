@@ -1,6 +1,7 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import '../../connectors/google_drive_service.dart';
+import '../../connectors/google_drive_link.dart';
 
 class GoogleDriveBrowserScreen extends StatefulWidget {
   const GoogleDriveBrowserScreen({super.key, this.sharedUrl});
@@ -26,7 +27,7 @@ class _GoogleDriveBrowserScreenState extends State<GoogleDriveBrowserScreen> {
   }
 
   bool _isFolderUrl(String url) =>
-      Uri.tryParse(url)?.pathSegments.contains('folders') ?? false;
+      GoogleDriveLink.parse(url)?.isFolder ?? false;
 
   Future<void> connect() async {
     setState(() { busy = true; error = null; });
