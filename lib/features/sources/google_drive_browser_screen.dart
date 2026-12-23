@@ -18,6 +18,7 @@ class _GoogleDriveBrowserScreenState extends State<GoogleDriveBrowserScreen> {
   String? error;
   String folderName = 'Google Drive';
   String? pendingUrl;
+  String? currentFolderResourceKey;
 
   @override
   void initState() {
@@ -54,6 +55,7 @@ class _GoogleDriveBrowserScreenState extends State<GoogleDriveBrowserScreen> {
         } else if (mounted) {
           setState(() {
             folderId = id;
+            currentFolderResourceKey = entry.resourceKey;
             folderName = entry.name;
             entries..clear()..add(entry);
           });
@@ -121,6 +123,7 @@ class _GoogleDriveBrowserScreenState extends State<GoogleDriveBrowserScreen> {
         } else if (mounted) {
           setState(() {
             folderId = id;
+            currentFolderResourceKey = entry.resourceKey;
             folderName = entry.name;
             entries..clear()..add(entry);
           });
@@ -140,6 +143,7 @@ class _GoogleDriveBrowserScreenState extends State<GoogleDriveBrowserScreen> {
       if (!mounted) return;
       setState(() {
         folderId = id;
+        currentFolderResourceKey = resourceKey;
         folderName = id == 'root' ? 'Meu Drive' : 'Pasta compartilhada';
         entries..clear()..addAll(result);
       });
@@ -183,7 +187,7 @@ class _GoogleDriveBrowserScreenState extends State<GoogleDriveBrowserScreen> {
       actions: [
         IconButton(tooltip: 'Importar outro link do Google Drive', onPressed: openLinkDialog, icon: const Icon(Icons.link)),
         if (service.isSignedIn)
-          IconButton(tooltip: 'Atualizar', onPressed: busy ? null : () => pendingUrl == null ? loadFolder(folderId ?? 'root') : connectToPendingLink(), icon: const Icon(Icons.refresh)),
+          IconButton(tooltip: 'Atualizar', onPressed: busy ? null : () => pendingUrl == null ? loadFolder(folderId ?? 'root', resourceKey: currentFolderResourceKey) : connectToPendingLink(), icon: const Icon(Icons.refresh)),
       ],
     ),
     body: busy
@@ -228,7 +232,9 @@ class _GoogleDriveBrowserScreenState extends State<GoogleDriveBrowserScreen> {
               title: Text(entry.name),
               subtitle: Text(entry.isFolder ? 'Pasta' : entry.isSupportedBook ? 'Pronto para importar • ${entry.size ?? 'tamanho desconhecido'} bytes' : entry.mimeType),
               trailing: entry.isFolder ? const Icon(Icons.chevron_right) : entry.isSupportedBook ? IconButton(tooltip: 'Baixar', icon: const Icon(Icons.download), onPressed: busy ? null : () => download(entry)) : null,
-              onTap: entry.isFolder ? () => loadFolder(entry.id) : entry.isSupportedBook ? () => download(entry) : null,
+              onTap: entry.isFolder
+                  ? () => loadFolder(entry.id, resourceKey: entry.resourceKey)
+                  : entry.isSupportedBook ? () => download(entry) : null,
             );
           },
         ),
