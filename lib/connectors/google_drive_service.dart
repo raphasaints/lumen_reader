@@ -4,8 +4,8 @@ import 'package:google_sign_in/google_sign_in.dart';
 import 'package:googleapis/drive/v3.dart' as drive;
 import 'package:http/http.dart' as http;
 
-class _GoogleAuthClient extends http.BaseClient {
-  _GoogleAuthClient(this.token);
+class GoogleDriveAuthClient extends http.BaseClient {
+  GoogleDriveAuthClient(this.token);
   final String token;
   final http.Client inner = http.Client();
   @override
@@ -39,7 +39,7 @@ class GoogleDriveService {
     scopes: [drive.DriveApi.driveReadonlyScope],
   );
   drive.DriveApi? api;
-  _GoogleAuthClient? client;
+  GoogleDriveAuthClient? client;
 
   bool get isSignedIn => api != null;
 
@@ -51,7 +51,7 @@ class GoogleDriveService {
       throw StateError('O Google não forneceu token. Verifique a configuração OAuth.');
     }
     client?.close();
-    client = _GoogleAuthClient(token);
+    client = GoogleDriveAuthClient(token);
     api = drive.DriveApi(client!);
     return true;
   }
