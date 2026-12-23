@@ -1,5 +1,8 @@
+import 'dart:convert';
+
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'library_source.dart';
@@ -12,7 +15,40 @@ class SourcesScreen extends StatefulWidget {
 }
 
 class _SourcesScreenState extends State<SourcesScreen> {
+  static const _storageKey = 'lumen_reader_sources_v1';
   final List<LibrarySource> _sources = [];
+  bool _loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadSources();
+  }
+
+  Future<void> _loadSources() async {
+    final preferences = await SharedPreferences.getInstance();
+    final raw = preferences.getString(_storageKey);
+    if (raw != null) {
+      try {
+        final decoded = jsonDecode(raw) as List<dynamic>;
+        _sources
+          ..clear()
+          ..addAll(decoded.map((item) =>
+              LibrarySource.fromJson(item as Map<String, dynamic>)));
+      } catch (_) {
+        // Ignore invalid older data rather than preventing the screen from opening.
+      }
+    }
+    if (mounted) setState(() => _loading = false);
+  }
+
+  Future<void> _persistSources() async {
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setString(
+      _storageKey,
+      jsonEncode(_sources.map((source) => source.toJson()).toList()),
+    );
+  }
 
   Future<void> _addFolder() async {
     final path = await FilePicker.platform.getDirectoryPath(
@@ -25,6 +61,7 @@ class _SourcesScreenState extends State<SourcesScreen> {
       uri: path,
       kind: SourceKind.localFolder,
     )));
+    await _persistSources();
   }
 
   Future<void> _addUrlSource({
@@ -42,10 +79,7 @@ class _SourcesScreenState extends State<SourcesScreen> {
           controller: controller,
           autofocus: true,
           keyboardType: TextInputType.url,
-          decoration: InputDecoration(
-            labelText: label,
-            hintText: hint,
-          ),
+          decoration: InputDecoration(labelText: label, hintText: hint),
         ),
         actions: [
           TextButton(
@@ -74,9 +108,9 @@ class _SourcesScreenState extends State<SourcesScreen> {
     }
 
     final name = kind == SourceKind.directFileLink
-        ? parsed.pathSegments.isNotEmpty
+        ? (parsed.pathSegments.isNotEmpty
             ? parsed.pathSegments.last
-            : parsed.host
+            : parsed.host)
         : parsed.host;
 
     setState(() => _sources.add(LibrarySource(
@@ -84,6 +118,7 @@ class _SourcesScreenState extends State<SourcesScreen> {
       uri: uri,
       kind: kind,
     )));
+    await _persistSources();
   }
 
   Future<void> _addCatalog() => _addUrlSource(
@@ -160,12 +195,16 @@ class _SourcesScreenState extends State<SourcesScreen> {
           switch (value) {
             case 'folder':
               _addFolder();
+              break;
             case 'opds':
               _addCatalog();
+              break;
             case 'website':
               _addWebsite();
+              break;
             case 'file':
               _addDirectFile();
+              break;
           }
         },
         itemBuilder: (context) => const [
@@ -191,51 +230,56 @@ class _SourcesScreenState extends State<SourcesScreen> {
           )),
         ],
       ),
-      body: _sources.isEmpty
-          ? const Center(
-              child: Padding(
-                padding: EdgeInsets.all(24),
-                child: Text(
-                  'Nenhuma fonte adicionada. Use + para conectar pastas, catálogos OPDS, sites e links diretos de arquivos.',
-                  textAlign: TextAlign.center,
-                ),
-              ),
-            )
-          : ListView.separated(
-              itemCount: _sources.length,
-              separatorBuilder: (_, __) => const Divider(height: 1),
-              itemBuilder: (context, index) {
-                final source = _sources[index];
-                return ListTile(
-                  leading: Icon(_iconFor(source.kind)),
-                  title: Text(source.name),
-                  subtitle: Text(
-                    '${_labelFor(source.kind)} • ${source.uri}',
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
+      body: _loading
+          ? const Center(child: CircularProgressIndicator())
+          : _sources.isEmpty
+              ? const Center(
+                  child: Padding(
+                    padding: EdgeInsets.all(24),
+                    child: Text(
+                      'Nenhuma fonte adicionada. Use + para conectar pastas, catálogos OPDS, sites e links diretos de arquivos.',
+                      textAlign: TextAlign.center,
+                    ),
                   ),
-                  onTap: source.kind == SourceKind.localFolder
-                      ? null
-                      : () => _openSource(source),
-                  trailing: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (source.kind != SourceKind.localFolder)
-                        IconButton(
-                          tooltip: 'Abrir link',
-                          icon: const Icon(Icons.open_in_new),
-                          onPressed: () => _openSource(source),
-                        ),
-                      IconButton(
-                        tooltip: 'Remover fonte',
-                        icon: const Icon(Icons.delete_outline),
-                        onPressed: () => setState(() => _sources.removeAt(index)),
+                )
+              : ListView.separated(
+                  itemCount: _sources.length,
+                  separatorBuilder: (_, __) => const Divider(height: 1),
+                  itemBuilder: (context, index) {
+                    final source = _sources[index];
+                    return ListTile(
+                      leading: Icon(_iconFor(source.kind)),
+                      title: Text(source.name),
+                      subtitle: Text(
+                        '${_labelFor(source.kind)} • ${source.uri}',
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
                       ),
-                    ],
-                  ),
-                );
-              },
-            ),
+                      onTap: source.kind == SourceKind.localFolder
+                          ? null
+                          : () => _openSource(source),
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (source.kind != SourceKind.localFolder)
+                            IconButton(
+                              tooltip: 'Abrir link',
+                              icon: const Icon(Icons.open_in_new),
+                              onPressed: () => _openSource(source),
+                            ),
+                          IconButton(
+                            tooltip: 'Remover fonte',
+                            icon: const Icon(Icons.delete_outline),
+                            onPressed: () async {
+                              setState(() => _sources.removeAt(index));
+                              await _persistSources();
+                            },
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
     );
   }
 }
