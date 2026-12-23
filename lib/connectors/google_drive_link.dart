@@ -28,7 +28,7 @@ class GoogleDriveLink {
         isFolder = true;
         break;
       }
-      if (const {'d', 'file'}.contains(marker)) {
+      if (marker == 'd') {
         id = segments[i + 1];
         break;
       }
