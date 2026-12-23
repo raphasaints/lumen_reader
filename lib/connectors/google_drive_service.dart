@@ -61,6 +61,15 @@ class GoogleDriveService {
     await signInClient.signOut();
   }
 
+  Future<GoogleDriveEntry> getEntry(String fileId) async {
+    final file = await _requireApi().files.get(
+      fileId,
+      $fields: 'id,name,mimeType,size,webViewLink',
+      supportsAllDrives: true,
+    ) as drive.File;
+    return GoogleDriveEntry.fromDriveFile(file);
+  }
+
   Future<List<GoogleDriveEntry>> listFolder(String folderId) async {
     final response = await _requireApi().files.list(
       q: "'$folderId' in parents and trashed = false",
