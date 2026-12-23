@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:googleapis/drive/v3.dart' as drive;
 import 'package:http/http.dart' as http;
+import 'google_drive_link.dart';
 
 class GoogleDriveAuthClient extends http.BaseClient {
   GoogleDriveAuthClient(this.token);
@@ -97,15 +98,7 @@ class GoogleDriveService {
     return builder.takeBytes();
   }
 
-  String? extractId(String sharedUrl) {
-    final uri = Uri.tryParse(sharedUrl);
-    if (uri == null) return null;
-    final segments = uri.pathSegments;
-    for (var i = 0; i < segments.length - 1; i++) {
-      if (['folders','d','file'].contains(segments[i])) return segments[i + 1];
-    }
-    return uri.queryParameters['id'];
-  }
+  String? extractId(String sharedUrl) => GoogleDriveLink.parse(sharedUrl)?.id;
 
   drive.DriveApi _requireApi() => api ?? (throw StateError('Conecte sua conta Google.'));
 }
