@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:googleapis/drive/v3.dart' as drive;
 import 'package:http/http.dart' as http;
@@ -33,7 +34,10 @@ class GoogleDriveEntry {
 }
 
 class GoogleDriveService {
-  final GoogleSignIn signInClient = GoogleSignIn(scopes: [drive.DriveApi.driveReadonlyScope]);
+  final GoogleSignIn signInClient = GoogleSignIn(
+    clientId: kIsWeb ? const String.fromEnvironment('GOOGLE_OAUTH_CLIENT_ID') : null,
+    scopes: [drive.DriveApi.driveReadonlyScope],
+  );
   drive.DriveApi? api;
   _GoogleAuthClient? client;
 
@@ -69,12 +73,16 @@ class GoogleDriveService {
         .where((entry) => entry.id.isNotEmpty).toList();
   }
 
-  Future<Uint8List> downloadFile(String fileId) async {
+  Stream<List<int>> streamFile(String fileId) async* {
     final media = await _requireApi().files.get(
       fileId, downloadOptions: drive.DownloadOptions.fullMedia,
     ) as drive.Media;
+    yield* media.stream;
+  }
+
+  Future<Uint8List> downloadFile(String fileId) async {
     final builder = BytesBuilder(copy: false);
-    await for (final chunk in media.stream) { builder.add(chunk); }
+    await for (final chunk in streamFile(fileId)) { builder.add(chunk); }
     return builder.takeBytes();
   }
 
