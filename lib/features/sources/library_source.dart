@@ -1,6 +1,12 @@
 import 'package:uuid/uuid.dart';
 
-enum SourceKind { localFolder, opdsCatalog, remoteWebDav }
+enum SourceKind {
+  localFolder,
+  opdsCatalog,
+  websiteLink,
+  directFileLink,
+  remoteWebDav,
+}
 
 class LibrarySource {
   LibrarySource({
