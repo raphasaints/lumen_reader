@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'library_source.dart';
 import '../../connectors/google_drive_connector.dart';
+import 'google_drive_browser_screen.dart';
 
 class SourcesScreen extends StatefulWidget {
   const SourcesScreen({super.key});
@@ -158,6 +159,12 @@ class _SourcesScreenState extends State<SourcesScreen> {
         kind: SourceKind.directFileLink,
       );
 
+  Future<void> _openDrive(LibrarySource source) async {
+    await Navigator.of(context).push(MaterialPageRoute(
+      builder: (_) => GoogleDriveBrowserScreen(sharedUrl: source.uri),
+    ));
+  }
+
   Future<void> _openSource(LibrarySource source) async {
     final uri = Uri.tryParse(source.uri);
     if (uri == null) return;
@@ -285,11 +292,19 @@ class _SourcesScreenState extends State<SourcesScreen> {
                       ),
                       onTap: source.kind == SourceKind.localFolder
                           ? null
-                          : () => _openSource(source),
+                          : source.kind == SourceKind.googleDriveFolder
+                              ? () => _openDrive(source)
+                              : () => _openSource(source),
                       trailing: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          if (source.kind != SourceKind.localFolder)
+                          if (source.kind == SourceKind.googleDriveFolder)
+                            IconButton(
+                              tooltip: 'Navegar no Google Drive',
+                              icon: const Icon(Icons.cloud_download_outlined),
+                              onPressed: () => _openDrive(source),
+                            ),
+                          if (source.kind != SourceKind.localFolder && source.kind != SourceKind.googleDriveFolder)
                             IconButton(
                               tooltip: 'Abrir link',
                               icon: const Icon(Icons.open_in_new),
