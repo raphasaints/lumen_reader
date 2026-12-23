@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'library_source.dart';
+import '../../connectors/google_drive_connector.dart';
 
 class SourcesScreen extends StatefulWidget {
   const SourcesScreen({super.key});
@@ -107,6 +108,14 @@ class _SourcesScreenState extends State<SourcesScreen> {
       return;
     }
 
+    if (kind == SourceKind.googleDriveFolder &&
+        !GoogleDriveConnector().supports(uri)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Informe um link válido do Google Drive.')),
+      );
+      return;
+    }
+
     final name = kind == SourceKind.directFileLink
         ? (parsed.pathSegments.isNotEmpty
             ? parsed.pathSegments.last
@@ -133,6 +142,13 @@ class _SourcesScreenState extends State<SourcesScreen> {
         label: 'Endereço do site',
         hint: 'https://exemplo.org/quadrinhos',
         kind: SourceKind.websiteLink,
+      );
+
+  Future<void> _addGoogleDrive() => _addUrlSource(
+        title: 'Conectar pasta ou arquivo do Google Drive',
+        label: 'Link compartilhado do Drive',
+        hint: 'https://drive.google.com/drive/folders/ID_DA_PASTA',
+        kind: SourceKind.googleDriveFolder,
       );
 
   Future<void> _addDirectFile() => _addUrlSource(
@@ -164,6 +180,8 @@ class _SourcesScreenState extends State<SourcesScreen> {
         return Icons.public;
       case SourceKind.directFileLink:
         return Icons.insert_drive_file_outlined;
+      case SourceKind.googleDriveFolder:
+        return Icons.cloud_queue;
       case SourceKind.remoteWebDav:
         return Icons.cloud_outlined;
     }
@@ -179,6 +197,8 @@ class _SourcesScreenState extends State<SourcesScreen> {
         return 'Site / repositório';
       case SourceKind.directFileLink:
         return 'Link direto de arquivo';
+      case SourceKind.googleDriveFolder:
+        return 'Conector Google Drive';
       case SourceKind.remoteWebDav:
         return 'WebDAV';
     }
@@ -205,6 +225,9 @@ class _SourcesScreenState extends State<SourcesScreen> {
             case 'file':
               _addDirectFile();
               break;
+            case 'drive':
+              _addGoogleDrive();
+              break;
           }
         },
         itemBuilder: (context) => const [
@@ -223,6 +246,11 @@ class _SourcesScreenState extends State<SourcesScreen> {
             leading: Icon(Icons.public),
             title: Text('Site ou repositório por link'),
           )),
+          PopupMenuItem(value: 'drive', child: ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: Icon(Icons.cloud_queue),
+            title: Text('Google Drive — pasta compartilhada'),
+          )),
           PopupMenuItem(value: 'file', child: ListTile(
             contentPadding: EdgeInsets.zero,
             leading: Icon(Icons.insert_drive_file_outlined),
@@ -237,7 +265,7 @@ class _SourcesScreenState extends State<SourcesScreen> {
                   child: Padding(
                     padding: EdgeInsets.all(24),
                     child: Text(
-                      'Nenhuma fonte adicionada. Use + para conectar pastas, catálogos OPDS, sites e links diretos de arquivos.',
+                      'Nenhuma fonte adicionada. Use + para conectar pastas, catálogos OPDS, sites, links diretos e Google Drive.',
                       textAlign: TextAlign.center,
                     ),
                   ),
