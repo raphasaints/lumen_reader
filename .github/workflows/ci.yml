@@ -48,6 +48,12 @@ jobs:
         run: flutter create . --platforms=web
       - name: Build Web
         run: flutter build web --release --base-href /
+      - name: Upload Web
+        uses: actions/upload-artifact@v4
+        with:
+          name: lumen-reader-web
+          path: build/web/**
+          if-no-files-found: error
 
   build-android:
     name: Build Android APK
@@ -60,8 +66,16 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
+      - name: Generate Android platform files
+        run: flutter create . --platforms=android
       - name: Build APK
         run: flutter build apk --release
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: lumen-reader-android-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
 
   build-windows:
     name: Build Windows
@@ -78,3 +92,12 @@ jobs:
         run: flutter create . --platforms=windows
       - name: Build Windows
         run: flutter build windows --release
+      - name: Package Windows
+        shell: pwsh
+        run: Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath lumen-reader-windows-x64.zip
+      - name: Upload Windows
+        uses: actions/upload-artifact@v4
+        with:
+          name: lumen-reader-windows-x64
+          path: lumen-reader-windows-x64.zip
+          if-no-files-found: error
