@@ -5,6 +5,7 @@ enum SourceKind {
   opdsCatalog,
   websiteLink,
   directFileLink,
+  googleDriveFolder,
   remoteWebDav,
 }
 
