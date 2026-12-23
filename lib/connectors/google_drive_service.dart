@@ -67,6 +67,8 @@ class GoogleDriveService {
       pageSize: 100, orderBy: 'folder,name',
       fields: 'nextPageToken,files(id,name,mimeType,size,webViewLink)',
       spaces: 'drive',
+      includeItemsFromAllDrives: true,
+      supportsAllDrives: true,
     );
     return (response.files ?? <drive.File>[])
         .map(GoogleDriveEntry.fromDriveFile)
