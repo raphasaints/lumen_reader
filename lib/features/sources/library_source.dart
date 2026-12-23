@@ -22,4 +22,27 @@ class LibrarySource {
   final String uri;
   final SourceKind kind;
   final bool enabled;
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'name': name,
+        'uri': uri,
+        'kind': kind.name,
+        'enabled': enabled,
+      };
+
+  factory LibrarySource.fromJson(Map<String, dynamic> json) {
+    final kindName = json['kind'] as String? ?? 'websiteLink';
+    final kind = SourceKind.values.firstWhere(
+      (value) => value.name == kindName,
+      orElse: () => SourceKind.websiteLink,
+    );
+    return LibrarySource(
+      id: json['id'] as String?,
+      name: json['name'] as String? ?? 'Fonte',
+      uri: json['uri'] as String? ?? '',
+      kind: kind,
+      enabled: json['enabled'] as bool? ?? true,
+    );
+  }
 }
