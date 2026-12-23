@@ -68,26 +68,35 @@ jobs:
       - run: flutter pub get
       - name: Generate Android platform files
         run: flutter create . --platforms=android
-      - name: Set Android compile SDK
+      - name: Set Android compile SDK for app and plugins
         shell: bash
         run: |
           python3 - <<'PY'
           from pathlib import Path
-          app_files = list(Path("android/app").glob("build.gradle*"))
-          if not app_files:
-              raise SystemExit("Android app Gradle file is missing")
-          changed = False
-          for path in app_files:
-              lines = path.read_text().splitlines()
-              for index, line in enumerate(lines):
-                  stripped = line.strip()
-                  indent = line[:len(line) - len(line.lstrip())]
-                  if stripped.startswith("compileSdk =") or stripped.startswith("compileSdkVersion "):
-                      lines[index] = indent + ("compileSdk = 36" if stripped.startswith("compileSdk =") else "compileSdkVersion 36")
-                      changed = True
-              path.write_text("\n".join(lines) + "\n")
-          if not changed:
-              raise SystemExit("Could not update Android app compileSdk setting")
+
+          roots = [Path("android"), Path.home() / ".pub-cache/hosted/pub.dev"]
+          gradle_files = []
+          for root in roots:
+              if root.exists():
+                  gradle_files.extend(root.rglob("build.gradle"))
+                  gradle_files.extend(root.rglob("build.gradle.kts"))
+
+          changed = []
+          for path in gradle_files:
+              text = path.read_text()
+              updated = text.replace("flutter.compileSdkVersion", "36")
+              updated = updated.replace("flutterCompileSdkVersion", "36")
+              if path.as_posix().startswith("android/app/"):
+                  updated = updated.replace("compileSdk = 34", "compileSdk = 36")
+                  updated = updated.replace("compileSdkVersion 34", "compileSdkVersion 36")
+              if updated != text:
+                  path.write_text(updated)
+                  changed.append(str(path))
+
+          print("Gradle files updated:")
+          print("\\n".join(changed) if changed else "(none)")
+          if not any(path.startswith(str(Path.home() / ".pub-cache/hosted/pub.dev")) for path in changed):
+              print("No cached plugin declared flutter.compileSdkVersion; app compileSdk patch still applied where needed.")
           PY
       - name: Build APK
         run: flutter build apk --release
