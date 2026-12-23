@@ -34,3 +34,5 @@ jobs:
         run: flutter analyze --no-fatal-infos
       - name: Unit and widget tests
         run: flutter test
+      - name: Compile Flutter Web release
+        run: flutter build web --release --base-href /
